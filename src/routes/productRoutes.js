@@ -13,10 +13,13 @@ import { validate } from "../middleware/validate.js";
 import { verifyJWT } from "../middleware/verifyJWT.js";
 import { checkUserStatus } from "../middleware/checkUserStatus.js";
 import { requireRole } from "../middleware/requireRole.js";
+import { getResalePriceGuide } from "../services/resalePriceService.js";
+import { ok } from "../utils/apiResponse.js";
 import {
   createProductSchema,
   listProductsSchema,
   myProductsSchema,
+  priceGuideSchema,
   productIdSchema,
   updateProductSchema,
   uploadSchema,
@@ -24,8 +27,11 @@ import {
 
 const router = Router();
 
-// public
+// public. Registered before "/:id" so the guide is never read as a product id.
 router.get("/featured", getFeaturedProducts);
+router.get("/price-guide", validate(priceGuideSchema), async (req, res) => {
+  ok(res, await getResalePriceGuide(req.validated.query));
+});
 router.get("/", validate(listProductsSchema), getProducts);
 
 // seller + admin. Registered before "/:id" so "/mine" isn't read as an id.

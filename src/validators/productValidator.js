@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { pageQuery } from "../middleware/validate.js";
+import { objectId, pageQuery } from "../middleware/validate.js";
 
 export const CONDITIONS = ["Used", "Like New", "Refurbished"];
 export const SORTS = ["newest", "price_asc", "price_desc", "rating", "popular"];
@@ -97,6 +97,18 @@ export const myProductsSchema = {
 
 export const productIdSchema = {
   params: z.object({ id: z.string().trim().min(1).max(120) }),
+};
+
+// Read-only asking-price guide. Every field is a scalar: repeated params arrive as
+// arrays (400 rather than being silently coerced), and `excludeId` must be absent or
+// a real ObjectId — an empty string is not "absent".
+export const priceGuideSchema = {
+  query: z.object({
+    title: z.string().trim().min(3).max(120),
+    category: z.string().trim().min(2).max(60),
+    condition: z.enum(CONDITIONS),
+    excludeId: objectId.optional(),
+  }),
 };
 
 export const uploadSchema = {
