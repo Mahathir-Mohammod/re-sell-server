@@ -15,6 +15,7 @@ import { checkUserStatus } from "../middleware/checkUserStatus.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { getResalePriceGuide } from "../services/resalePriceService.js";
 import { ok } from "../utils/apiResponse.js";
+import comparisonRoutes from "./comparisonRoute.js";
 import {
   createProductSchema,
   listProductsSchema,
@@ -32,6 +33,8 @@ router.get("/featured", getFeaturedProducts);
 router.get("/price-guide", validate(priceGuideSchema), async (req, res) => {
   ok(res, await getResalePriceGuide(req.validated.query));
 });
+// also before "/:id": /api/products/compare must never resolve as a product slug
+router.use("/compare", comparisonRoutes);
 router.get("/", validate(listProductsSchema), getProducts);
 
 // seller + admin. Registered before "/:id" so "/mine" isn't read as an id.
