@@ -24,5 +24,26 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+// The localhost defaults above are right for dev and tests but never for production.
+// Left unset there, the server would start looking healthy and then fail confusingly:
+// CORS blocks every browser request and JWKS verification 401s every authed one.
+if (parsed.data.NODE_ENV === "production") {
+  const problems = [];
+  for (const key of ["CLIENT_URL", "BETTER_AUTH_JWKS_URL"]) {
+    const value = parsed.data[key];
+    if (!process.env[key]) {
+      problems.push(`${key} must be set explicitly in production (it silently defaults to localhost)`);
+    } else if (/localhost|127\.0\.0\.1/.test(value)) {
+      problems.push(`${key} still points at localhost: ${value}`);
+    } else if (!value.startsWith("https://")) {
+      problems.push(`${key} must be an https URL in production: ${value}`);
+    }
+  }
+  if (problems.length) {
+    console.error(`Invalid production configuration:\n${problems.map((p) => `  ${p}`).join("\n")}`);
+    process.exit(1);
+  }
+}
+
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === "production";
