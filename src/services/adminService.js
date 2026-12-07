@@ -155,6 +155,7 @@ export async function listAdminOrders(query) {
   const filter = {};
   if (query.status) filter.orderStatus = query.status;
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
+  if (query.dispute) filter["dispute.status"] = query.dispute;
   if (query.search) {
     const rx = new RegExp(escapeRegex(query.search).slice(0, 80), "i");
     filter.$or = [

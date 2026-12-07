@@ -41,3 +41,14 @@ export const updateStatusSchema = {
     status: z.enum(["accepted", "processing", "shipped", "delivered", "rejected"]),
   }),
 };
+
+// Buyer-opened problem report on a paid order. The reason list is shared with the
+// client picker, so it lives here rather than in the service.
+export const DISPUTE_REASONS = ["not-received", "not-as-described", "damaged", "wrong-item", "other"];
+
+export const openDisputeSchema = {
+  body: z.object({
+    reason: z.enum(DISPUTE_REASONS),
+    details: z.string().trim().max(500).optional(),
+  }),
+};

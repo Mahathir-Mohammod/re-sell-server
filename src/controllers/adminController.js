@@ -14,6 +14,7 @@ import {
 } from "../services/adminService.js";
 import { adminAnalytics } from "../services/analyticsService.js";
 import { listReports, resolveReport } from "../services/reportService.js";
+import { resolveDispute } from "../services/orderService.js";
 
 export async function getAdminStats(req, res) {
   ok(res, await adminStats());
@@ -55,6 +56,10 @@ export async function getAdminOrders(req, res) {
 
 export async function patchAdminOrderStatus(req, res) {
   ok(res, await updateOrderStatusAsAdmin(req.validated.params.id, req.validated.body.status, req.user.id));
+}
+
+export async function patchAdminOrderDispute(req, res) {
+  ok(res, await resolveDispute(req.validated.params.id, req.validated.body, req.user.id));
 }
 
 // payments

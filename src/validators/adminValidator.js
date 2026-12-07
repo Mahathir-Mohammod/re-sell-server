@@ -50,6 +50,7 @@ export const adminOrdersSchema = {
     ...pageQuery,
     status: z.enum(ORDER_STATUS).optional(),
     paymentStatus: z.enum(PAYMENT_STATUS).optional(),
+    dispute: z.enum(["open", "resolved", "dismissed"]).optional(),
     search,
   }),
 };
@@ -57,6 +58,14 @@ export const adminOrdersSchema = {
 // Admins can also cancel, which sellers cannot.
 export const adminStatusSchema = {
   body: z.object({ status: z.enum(ORDER_STATUS) }),
+};
+
+// Closing a dispute is a note, not an order transition.
+export const adminDisputeSchema = {
+  body: z.object({
+    status: z.enum(["resolved", "dismissed"]),
+    resolution: z.string().trim().max(500).optional(),
+  }),
 };
 
 export const adminPaymentsSchema = {

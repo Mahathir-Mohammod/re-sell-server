@@ -8,6 +8,7 @@ import {
   getAdminStats,
   getAdminUsers,
   patchAdminOrderStatus,
+  patchAdminOrderDispute,
   patchAdminProduct,
   patchAdminReport,
   patchAdminSellerVerify,
@@ -22,6 +23,7 @@ import { requireRole } from "../middleware/requireRole.js";
 import { productIdSchema } from "../validators/productValidator.js";
 import { orderIdSchema } from "../validators/orderValidator.js";
 import {
+  adminDisputeSchema,
   adminOrdersSchema,
   adminPaymentsSchema,
   adminStatusSchema,
@@ -52,6 +54,12 @@ router.delete("/products/:id", validate(productIdSchema), removeAdminProduct);
 
 router.get("/orders", validate(adminOrdersSchema), getAdminOrders);
 router.patch("/orders/:id", validate(orderIdSchema), validate(adminStatusSchema), patchAdminOrderStatus);
+router.patch(
+  "/orders/:id/dispute",
+  validate(orderIdSchema),
+  validate(adminDisputeSchema),
+  patchAdminOrderDispute
+);
 
 router.get("/payments", validate(adminPaymentsSchema), getAdminPayments);
 

@@ -182,6 +182,68 @@ export async function cancelOrderForBuyer(id, buyerId, { stripe } = {}) {
   return transitionOrder(order, "cancelled", buyerId, { stripe });
 }
 
+// ---------------------------------------------------------------- disputes
+// A dispute is a note on a paid order: the buyer reports a problem, an admin
+// records what they decided. It never moves the order itself — refunds still go
+// through transitionOrder above, so there is only one refund path.
+const DISPUTE_CLOSED = ["cancelled", "rejected"];
+
+export const canBuyerDispute = (order) =>
+  order?.paymentStatus === "paid" &&
+  !DISPUTE_CLOSED.includes(order?.orderStatus) &&
+  order?.dispute?.status !== "open";
+
+export async function openDispute(id, buyerId, { reason, details }) {
+  const order = await findOrder(id);
+  if (order.buyerInfo?.userId !== buyerId) throw new ApiError(403, "This order is not yours");
+  if (order.paymentStatus !== "paid") {
+    throw new ApiError(400, "You can only report a problem with a paid order");
+  }
+  if (DISPUTE_CLOSED.includes(order.orderStatus)) {
+    throw new ApiError(400, `This order is ${order.orderStatus} and can no longer be disputed`);
+  }
+  if (order.dispute?.status === "open") {
+    throw new ApiError(409, "You already reported a problem with this order");
+  }
+
+  const now = new Date();
+  const dispute = {
+    status: "open",
+    reason,
+    details: details ?? "",
+    openedAt: now,
+    openedBy: buyerId,
+    resolution: null,
+    resolvedAt: null,
+    resolvedBy: null,
+  };
+
+  await orders().updateOne({ _id: order._id }, { $set: { dispute, updatedAt: now } });
+  return { ...order, dispute };
+}
+
+export async function resolveDispute(id, { status, resolution }, adminId) {
+  const order = await findOrder(id);
+  if (order.dispute?.status !== "open") throw new ApiError(400, "This order has no open dispute");
+
+  const now = new Date();
+  const patch = { status, resolution: resolution ?? null, resolvedAt: now, resolvedBy: adminId };
+
+  await orders().updateOne(
+    { _id: order._id },
+    {
+      $set: {
+        "dispute.status": status,
+        "dispute.resolution": patch.resolution,
+        "dispute.resolvedAt": now,
+        "dispute.resolvedBy": adminId,
+        updatedAt: now,
+      },
+    }
+  );
+  return { ...order, dispute: { ...order.dispute, ...patch } };
+}
+
 async function restoreStock(order, now) {
   for (const item of order.items ?? []) {
     if (!ObjectId.isValid(item.productId)) continue;
